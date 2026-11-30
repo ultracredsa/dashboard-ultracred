@@ -130,6 +130,10 @@ h2 small{ font-weight:500; color:var(--muted); font-size:.92rem; }
 .tl .it.soon .falta{ color:var(--bank); font-weight:600; }
 .tl .num{ font-size:1.5rem; font-weight:600; margin-top:6px; }
 
+.golink{ margin-left:auto; align-self:center; display:inline-flex; align-items:center; gap:6px; padding:7px 14px; border-radius:8px; background:var(--brand); color:#fff; text-decoration:none; font-size:.9rem; font-weight:600; white-space:nowrap; }
+.golink:hover{ background:var(--brand-dark); }
+.golink:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+@media (max-width:560px){ #mora h2{ flex-wrap:wrap; } .golink{ margin-left:0; } }
 .controls{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-bottom:12px; }
 .chips{ display:flex; flex-wrap:wrap; gap:6px; }
 .chip{ padding:5px 12px; border-radius:999px; font-size:.92rem; background:var(--soft); }
@@ -424,7 +428,7 @@ function render(d){
   </section>
 
   <section id="mora">
-    <h2>Mora histórica <small>% en mora por mes</small></h2>
+    <h2>Mora histórica <small>% en mora por mes</small><a class="golink" href="mora.html">Ver análisis de mora histórica →</a></h2>
     ${d.moraHist.length ? `<div class="panel">
     <div class="controls">
       <label>Mostrar <select id="nivel">
