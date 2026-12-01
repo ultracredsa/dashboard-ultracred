@@ -186,6 +186,17 @@ details.notas{ margin-top:24px; color:var(--muted); font-size:.93rem; }
 details.notas summary{ cursor:pointer; }
 details.notas li{ margin:4px 0; }
 .two .panel{ min-width:0; }
+.ok-txt{ color:var(--ok) !important; }
+.recup{ display:grid; grid-template-columns:minmax(220px,1fr) 2fr; gap:14px 28px; align-items:center; padding-bottom:18px; margin-bottom:18px; border-bottom:1px solid var(--rule); }
+@media (max-width:760px){ .recup{ grid-template-columns:1fr; } }
+.recup .big2{ font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif; font-size:clamp(1.9rem,4vw,2.4rem); font-weight:600; line-height:1; color:var(--ok); }
+.recup .txt{ margin:6px 0 0; color:var(--muted); font-size:.93rem; }
+.recup .txt b{ color:var(--ink); }
+.rbar{ display:flex; gap:3px; height:18px; }
+.rbar span{ display:block; height:100%; border-radius:4px; min-width:4px; }
+.rleg{ display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:10px; font-size:.9rem; color:var(--muted); }
+.rleg i{ display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px; }
+.rleg b{ color:var(--ink); }
 </style>
 </head>
 <body>
@@ -216,7 +227,7 @@ details.notas li{ margin:4px 0; }
       <div class="fig"><div class="lbl">Mora últimos 12 meses</div><div class="num" id="k12">—</div><div class="note"><b id="k12dif">—</b> p.p. vs 12 meses anteriores</div></div>
       <div class="fig"><div class="lbl">Saldo pendiente de cobro</div><div class="num" id="kPend">—</div><div class="note">de <b id="kACob">—</b> a cobrar</div></div>
       <div class="fig"><div class="lbl">Créditos vencidos (12 meses)</div><div class="num" id="kCred">—</div><div class="note">vs <b id="kCredPrev">—</b> los 12 anteriores</div></div>
-      <div class="fig"><div class="lbl">Derivados a estudio jurídico</div><div class="num" id="kDer">—</div><div class="note">en todo el período</div></div>
+      <div class="fig"><div class="lbl">Derivados a estudio jurídico</div><div class="num" id="kDer">—</div><div class="note" id="kDerNote">en todo el período</div></div>
     </div>
   </section>
 
@@ -253,8 +264,23 @@ details.notas li{ margin:4px 0; }
   </section>
 
   <section>
-    <h2>Derivados a estudio jurídico por mes</h2>
+    <h2>Derivados a estudio jurídico</h2>
     <div class="panel">
+      <div class="recup" id="recup" hidden>
+        <div>
+          <div class="big2" id="rPct">—</div>
+          <p class="txt">de los créditos derivados fueron <b>recuperados por el estudio</b>, con cobro completo por su propia gestión.</p>
+        </div>
+        <div>
+          <div class="rbar"><span id="rBarOk" style="background:var(--ok)"></span><span id="rBarNo" style="background:var(--rule)"></span></div>
+          <div class="rleg">
+            <span><i style="background:var(--ok)"></i>Recuperados: <b id="rOk">—</b></span>
+            <span><i style="background:var(--rule)"></i>Sin recuperar: <b id="rNo">—</b></span>
+            <span>Total derivados: <b id="rTot">—</b></span>
+          </div>
+        </div>
+      </div>
+      <h3 class="sub" style="margin:0 0 4px;font-weight:600;color:var(--ink);font-size:.98rem">Derivaciones por mes</h3>
       <p class="sub" style="margin-top:0">Según el mes de vencimiento de la cuota. La derivación llega meses después, por eso los meses recientes casi no registran casos todavía.</p>
       <div class="chart" id="chDeriv" style="min-height:200px"></div>
     </div>
@@ -347,6 +373,9 @@ function filas(text) {
   const head = raw[0].map(norm);
   const idx = {};
   Object.entries(COLS).forEach(([k, alias], pos) => { const i = head.findIndex((h) => alias.includes(h)); idx[k] = i >= 0 ? i : pos; });
+  const iRec = head.indexOf("derivadosestudiorecuperados");
+  let recuperados = NaN;
+  if (iRec >= 0) for (const r of raw.slice(1)) { const v = num(r[iRec]); if (!isNaN(v)) { recuperados = v; break; } }
   const out = [];
   for (const r of raw.slice(1)) {
     const mes = fecha(r[idx.mes]); if (isNaN(mes)) continue;
@@ -360,7 +389,9 @@ function filas(text) {
   }
   if (out.some((o) => o.pct_mora > 0) && out.every((o) => o.pct_mora < 1)) out.forEach((o) => { o.pct_mora *= 100; }); // vino como 0,0376
   const porMes = new Map(); out.forEach((o) => porMes.set(+o.mes, o)); // si un mes se repite, queda la última fila
-  return [...porMes.values()].sort((a, b) => a.mes - b.mes);
+  const lista = [...porMes.values()].sort((a, b) => a.mes - b.mes);
+  lista.recuperados = recuperados;
+  return lista;
 }
 
 /* ====== Cálculos ====== */
@@ -495,7 +526,21 @@ function render() {
   $("kACob").textContent = mill(sum(rows, "a_cobrar"));
   $("kCred").textContent = fi(sum(u12, "creditos_vencidos"));
   $("kCredPrev").textContent = p12.length ? fi(sum(p12, "creditos_vencidos")) : "—";
-  $("kDer").textContent = fi(sum(rows, "derivados_estudio"));
+  const derTot = sum(rows, "derivados_estudio"), rec = rows.recuperados;
+  $("kDer").textContent = fi(derTot);
+  const dn = $("kDerNote"); dn.replaceChildren();
+  if (!isNaN(rec) && derTot > 0) {
+    const b = document.createElement("b"); b.className = "ok-txt"; b.textContent = fi(rec) + " recuperados";
+    dn.append(b, document.createTextNode(" · " + f1(rec / derTot * 100) + "\u00a0%"));
+    $("recup").hidden = false;
+    const okPct = Math.min(100, rec / derTot * 100);
+    $("rPct").textContent = f1(okPct) + " %";
+    $("rBarOk").style.flex = String(okPct); $("rBarNo").style.flex = String(100 - okPct);
+    $("rOk").textContent = fi(rec); $("rNo").textContent = fi(Math.max(0, derTot - rec)); $("rTot").textContent = fi(derTot);
+  } else {
+    dn.textContent = "en todo el período";
+    $("recup").hidden = true;
+  }
 
   const ult = rows[rows.length - 1];
   const lead = $("lead"); lead.replaceChildren();
