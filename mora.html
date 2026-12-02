@@ -158,9 +158,11 @@ footer{ margin-top:30px; padding-top:14px; border-top:1px solid var(--rule); col
 .empty-state{ padding:40px 0; color:var(--muted); }
 @media (prefers-reduced-motion:reduce){ *{ transition:none !important; } }
 /* Mora histórica */
-.kpis{ display:grid; grid-template-columns:repeat(5,1fr); padding:0; overflow:hidden; }
-@media (max-width:980px){ .kpis{ grid-template-columns:repeat(3,1fr); } }
-@media (max-width:620px){ .kpis{ grid-template-columns:1fr 1fr; } }
+.kpis{ display:grid; grid-template-columns:repeat(6,1fr); padding:0; overflow:hidden; }
+.kpis .fig[hidden]{ display:none; }
+.kpis.k5{ grid-template-columns:repeat(5,1fr); }
+@media (max-width:1100px){ .kpis, .kpis.k5{ grid-template-columns:repeat(3,1fr); } }
+@media (max-width:620px){ .kpis, .kpis.k5{ grid-template-columns:1fr 1fr; } }
 .kpis .fig{ border-left:1px solid var(--rule); border-top:1px solid var(--rule); margin:-1px 0 0 -1px; }
 .fig .note{ color:var(--muted); font-size:.86rem; margin-top:2px; }
 .fig .note b{ color:var(--ink); font-weight:600; }
@@ -227,6 +229,7 @@ details.notas li{ margin:4px 0; }
       <div class="fig"><div class="lbl">Mora últimos 12 meses</div><div class="num" id="k12">—</div><div class="note"><b id="k12dif">—</b> p.p. vs 12 meses anteriores</div></div>
       <div class="fig"><div class="lbl">Saldo pendiente de cobro</div><div class="num" id="kPend">—</div><div class="note">de <b id="kACob">—</b> a cobrar</div></div>
       <div class="fig"><div class="lbl">Créditos vencidos (12 meses)</div><div class="num" id="kCred">—</div><div class="note">vs <b id="kCredPrev">—</b> los 12 anteriores</div></div>
+      <div class="fig" id="figCli" hidden><div class="lbl">Clientes morosos</div><div class="num" id="kCli">—</div><div class="note" id="kCliNote">total del período</div></div>
       <div class="fig"><div class="lbl">Derivados a estudio jurídico</div><div class="num" id="kDer">—</div><div class="note" id="kDerNote">en todo el período</div></div>
     </div>
   </section>
@@ -373,9 +376,17 @@ function filas(text) {
   const head = raw[0].map(norm);
   const idx = {};
   Object.entries(COLS).forEach(([k, alias], pos) => { const i = head.findIndex((h) => alias.includes(h)); idx[k] = i >= 0 ? i : pos; });
-  const iRec = head.indexOf("derivadosestudiorecuperados");
-  let recuperados = NaN;
-  if (iRec >= 0) for (const r of raw.slice(1)) { const v = num(r[iRec]); if (!isNaN(v)) { recuperados = v; break; } }
+  // Datos totales cargados en una sola celda, debajo de su encabezado (columnas aparte de la tabla mensual)
+  const total = (nombre) => {
+    const i = head.indexOf(nombre); if (i < 0) return NaN;
+    for (const r of raw.slice(1)) {
+      const c = String(r[i] ?? "").trim();
+      if (/^-?[\d.,]+$/.test(c)) { const v = num(c); if (!isNaN(v)) return v; }
+    }
+    return NaN;
+  };
+  const recuperados = total("derivadosestudiorecuperados");
+  const clientesTotal = total("clientesmorosostotal");
   const out = [];
   for (const r of raw.slice(1)) {
     const mes = fecha(r[idx.mes]); if (isNaN(mes)) continue;
@@ -391,6 +402,7 @@ function filas(text) {
   const porMes = new Map(); out.forEach((o) => porMes.set(+o.mes, o)); // si un mes se repite, queda la última fila
   const lista = [...porMes.values()].sort((a, b) => a.mes - b.mes);
   lista.recuperados = recuperados;
+  lista.clientesTotal = clientesTotal;
   return lista;
 }
 
@@ -527,6 +539,13 @@ function render() {
   $("kCred").textContent = fi(sum(u12, "creditos_vencidos"));
   $("kCredPrev").textContent = p12.length ? fi(sum(p12, "creditos_vencidos")) : "—";
   const derTot = sum(rows, "derivados_estudio"), rec = rows.recuperados;
+  const cliTot = rows.clientesTotal;
+  $("figCli").hidden = isNaN(cliTot);
+  document.querySelector(".kpis").classList.toggle("k5", isNaN(cliTot));
+  if (!isNaN(cliTot)) {
+    $("kCli").textContent = fi(cliTot);
+    $("kCliNote").textContent = "total del período, " + ini + " – " + fin;
+  }
   $("kDer").textContent = fi(derTot);
   const dn = $("kDerNote"); dn.replaceChildren();
   if (!isNaN(rec) && derTot > 0) {
