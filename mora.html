@@ -582,7 +582,8 @@ function render() {
     tip: [["Pendiente", (r) => mill(r.pendiente)], ["% de mora", (r) => pct(r.pct_mora)]] });
   serieTiempo($("chDeriv"), rows, { aria: "Derivados a estudio jurídico por mes", bars: true, height: 200,
     series: [{ get: (r) => r.derivados_estudio, color: C1 }], yFmt: fi,
-    tip: [["Derivados a estudio", (r) => fi(r.derivados_estudio)], ["Créditos vencidos", (r) => fi(r.creditos_vencidos)]] });
+    tip: [["Derivados a estudio", (r) => fi(r.derivados_estudio)], ["Clientes morosos", (r) => fi(r.clientes_morosos)],
+          ["% derivado", (r) => r.clientes_morosos > 0 ? pct(r.derivados_estudio / r.clientes_morosos * 100) : "—"]] });
 
   const tb = $("tabla"); tb.replaceChildren();
   years.forEach((r) => {
