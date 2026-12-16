@@ -276,12 +276,12 @@ table.cam{ border-collapse:collapse; width:100%; font-size:.93rem; }
     </div>
   </section>
 
-  <section>
-    <h2>Clientes que pagaron por mes</h2>
+  <section id="secPag" hidden>
+    <h2>Clientes que pagaron por mes <small id="pagAnio"></small></h2>
     <div class="panel">
       <p class="sub" style="margin-top:0">Clientes distintos con algún pago registrado en el mes (subdiario de cobranza).</p>
       <div class="chart" id="chPag" style="min-height:300px"></div>
-      <p class="sub" id="pagNota" style="margin:10px 0 0" hidden><b style="color:#8A96A6">■ En gris:</b> meses sin el registro diario de pagos (empezó el <span id="pagDesde"></span>). De esos meses solo se conoce el último pago de cada cliente, así que el número real es mayor.</p>
+      <p class="sub" id="pagNota" style="margin:10px 0 0" hidden></p>
     </div>
   </section>
 
@@ -388,7 +388,7 @@ function leer(text) {
       const d = dia(c); if (!d) continue;
       const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
       let o = D.pagos.find((x) => +x.d === +m); if (!o) { o = { d: m, n: 0, inc: false }; D.pagos.push(o); }
-      if (norm(e) === "incompleto") o.inc = v === 1; else o.n = v || 0;
+      if (norm(e) === "incompleto") o.inc = v === 1; else if (norm(e) === "encurso") o.curso = v === 1; else o.n = v || 0;
     }
     else if (s === "efectividad") { (D.efectividad[c] ||= {})[norm(e)] = v || 0; }
     else if (s === "sincontacto") D.sin.push({ estado: c, tramo: e, n: v || 0 });
@@ -543,13 +543,19 @@ function render() {
   if (meses.length) barras($("chCto"), meses, sCto, 340); else $("chCto").textContent = "Sin contactos registrados.";
 
   // pagos
-  const mp = D.pagos.sort((a, b) => a.d - b.d);
+  // del año en curso, solo los meses con todos los pagos registrados (el mes actual, «en curso»)
+  const anio = new Date().getFullYear();
+  const mp = D.pagos.filter((r) => r.d.getUTCFullYear() === anio && !r.inc).sort((a, b) => a.d - b.d);
+  $("secPag").hidden = !mp.length;
+  $("pagAnio").textContent = String(anio);
   if (mp.length) barras($("chPag"), mp.map((r) => r.d), [
-    { nombre: "Clientes que pagaron", color: "#2E8B5E", v: mp.map((r) => r.inc ? 0 : r.n) },
-    { nombre: "Dato incompleto (solo el último pago de cada cliente)", color: "#C9D2DB", v: mp.map((r) => r.inc ? r.n : 0) }], 300);
-  $("pagNota").hidden = !mp.some((r) => r.inc);
-  if (D.info.pagos_desde) $("pagDesde").textContent = D.info.pagos_desde;
-  else $("chPag").textContent = "Todavía no hay pagos registrados.";
+    { nombre: "Clientes que pagaron", color: "#2E8B5E", v: mp.map((r) => r.curso ? 0 : r.n) },
+    { nombre: "Clientes que pagaron (mes en curso)", color: "#8CC5A6", v: mp.map((r) => r.curso ? r.n : 0) }], 300);
+  const faltan = D.pagos.filter((r) => r.d.getUTCFullYear() === anio && r.inc).map((r) => MESES[r.d.getUTCMonth()]);
+  const notas = [];
+  if (mp.some((r) => r.curso)) notas.push("El mes en curso (verde claro) suma hasta ayer.");
+  if (faltan.length) notas.push("No se muestran " + faltan.join(", ") + ": de esos meses todavía no están todos los pagos en el CRM.");
+  $("pagNota").textContent = notas.join(" "); $("pagNota").hidden = !notas.length;
 
   // ¿sirven las campañas? efecto estimado = % que pagó (contactados) − % que pagó (fallidos), con plazo cumplido
   const ven = D.info.ventana_dias || 15;
