@@ -158,7 +158,7 @@ footer{ margin-top:30px; padding-top:14px; border-top:1px solid var(--rule); col
 .empty-state{ padding:40px 0; color:var(--muted); }
 @media (prefers-reduced-motion:reduce){ *{ transition:none !important; } }
 /* Mora histórica */
-.kpis{ display:grid; grid-template-columns:repeat(6,1fr); padding:0; overflow:hidden; }
+.kpis{ display:grid; grid-template-columns:repeat(6,1fr); padding:0; overflow:visible; }
 .kpis .fig[hidden]{ display:none; }
 .kpis.k5{ grid-template-columns:repeat(5,1fr); }
 @media (max-width:1100px){ .kpis, .kpis.k5{ grid-template-columns:repeat(3,1fr); } }
@@ -205,6 +205,23 @@ details.notas li{ margin:4px 0; }
 @media (max-width:620px){ .kpis.k6{ grid-template-columns:1fr 1fr; } }
 @media (max-width:520px){ .kpis.k6{ grid-template-columns:1fr; } .kpis.k6 .fig .note{ display:none; } }
 .efe td.barra{ width:34%; }
+.fig[data-tip]{ position:relative; cursor:help; outline:none; }
+.fig[data-tip]:hover::after,.fig[data-tip]:focus::after{ content:attr(data-tip); position:absolute; left:12px; right:12px; top:calc(100% - 6px); z-index:5;
+  background:#0F1E2E; color:#fff; font-size:.84rem; font-weight:400; line-height:1.4; padding:9px 11px; border-radius:9px; box-shadow:0 6px 18px rgba(15,30,46,.18); white-space:normal; }
+.efkpis{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:18px; }
+.efkpis .k{ background:#F4F8FB; border-radius:12px; padding:14px 16px; }
+.efkpis .k .n{ font-size:1.8rem; font-weight:650; line-height:1.1; margin-top:4px; }
+.efkpis .k .l{ color:var(--muted); font-size:.9rem; }
+.efkpis .k .s{ color:var(--muted); font-size:.82rem; margin-top:4px; }
+.lift{ display:grid; grid-template-columns:minmax(140px,230px) 1fr; gap:10px 14px; align-items:center; }
+.lift .c{ font-weight:500; }
+.lift .c small{ display:block; color:var(--muted); font-weight:400; font-size:.8rem; }
+.lift .row{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.lift .bar{ height:14px; border-radius:4px; background:#2E8B5E; min-width:2px; }
+.lift .bar.neg{ background:#C0392B; }
+.lift .v{ font-weight:650; white-space:nowrap; }
+.lift .tag{ font-size:.74rem; color:#8A6200; background:#FFF4D6; border-radius:6px; padding:1px 6px; white-space:nowrap; }
+@media (max-width:600px){ .lift{ grid-template-columns:1fr; } }
 .mini{ display:flex; align-items:center; gap:8px; }
 .mini .b{ height:10px; border-radius:3px; background:var(--ok); min-width:2px; }
 .mini .v{ font-weight:600; min-width:52px; text-align:right; }
@@ -241,53 +258,39 @@ table.cam{ border-collapse:collapse; width:100%; font-size:.93rem; }
 
   <section class="strip">
     <div class="panel kpis k6">
-      <div class="fig main"><div class="lbl">Clientes en el CRM</div><div class="num" id="kCli">—</div><div class="note" id="kCliNote">&nbsp;</div></div>
-      <div class="fig"><div class="lbl"><i style="--c:#2E8B5E"></i>Activo bueno</div><div class="num" id="kBue">—</div><div class="note" id="kBueNote">&nbsp;</div></div>
-      <div class="fig"><div class="lbl"><i style="--c:#C07F14"></i>Activo moroso</div><div class="num" id="kMor">—</div><div class="note" id="kMorNote">&nbsp;</div></div>
-      <div class="fig"><div class="lbl"><i style="--c:#03589B"></i>Activo convenio</div><div class="num" id="kCon">—</div><div class="note" id="kConNote">&nbsp;</div></div>
-      <div class="fig"><div class="lbl">Contactados (30 días)</div><div class="num" id="kCto">—</div><div class="note">clientes distintos</div></div>
-      <div class="fig"><div class="lbl">Altas (30 días)</div><div class="num" id="kAlt">—</div><div class="note">clientes nuevos</div></div>
+      <div tabindex="0" data-tip="Total de clientes cargados en el CRM, en cualquier estado (incluye inactivos y morosos de más de 5 años)." class="fig main"><div class="lbl">Clientes en el CRM</div><div class="num" id="kCli">—</div><div class="note" id="kCliNote">&nbsp;</div></div>
+      <div tabindex="0" data-tip="Clientes con un crédito vigente y las cuotas al día, según el último reporte de LOAN." class="fig"><div class="lbl"><i style="--c:#2E8B5E"></i>Activo bueno</div><div class="num" id="kBue">—</div><div class="note" id="kBueNote">&nbsp;</div></div>
+      <div tabindex="0" data-tip="Clientes con un crédito vigente y al menos una cuota vencida sin pagar." class="fig"><div class="lbl"><i style="--c:#C07F14"></i>Activo moroso</div><div class="num" id="kMor">—</div><div class="note" id="kMorNote">&nbsp;</div></div>
+      <div tabindex="0" data-tip="Clientes que están pagando un convenio de pago (deuda refinanciada) vigente." class="fig"><div class="lbl"><i style="--c:#03589B"></i>Activo convenio</div><div class="num" id="kCon">—</div><div class="note" id="kConNote">&nbsp;</div></div>
+      <div tabindex="0" data-tip="Clientes distintos a los que se les envió un mensaje, o con los que hubo un contacto registrado en el CRM, en los últimos 30 días. No cuenta los envíos fallidos." class="fig"><div class="lbl">Contactados (30 días)</div><div class="num" id="kCto">—</div><div class="note">clientes distintos</div></div>
+      <div tabindex="0" data-tip="Clientes nuevos que se dieron de alta en el CRM en los últimos 30 días." class="fig"><div class="lbl">Altas (30 días)</div><div class="num" id="kAlt">—</div><div class="note">clientes nuevos</div></div>
     </div>
   </section>
 
   <section>
-    <h2>Evolución de la cartera por estado <small>una foto por día</small></h2>
+    <h2>Contactos por mes <small>por campaña</small></h2>
     <div class="panel">
-      <ul class="lg" id="lgEst"></ul>
-      <div class="chart" id="chEst" style="min-height:280px"></div>
+      <p class="sub" style="margin-top:0">Mensajes y contactos registrados en el CRM cada mes. Pasá el mouse por una barra para ver el detalle por campaña.</p>
+      <ul class="lg" id="lgCto"></ul>
+      <div class="chart" id="chCto" style="min-height:340px"></div>
     </div>
   </section>
 
   <section>
-    <div class="two">
-      <div class="panel">
-        <h2>Contactos por mes</h2>
-        <p class="sub">Contactos registrados en el CRM, por campaña.</p>
-        <ul class="lg" id="lgCto"></ul>
-        <div class="chart" id="chCto"></div>
-      </div>
-      <div class="panel">
-        <h2>Clientes que pagaron por mes</h2>
-        <p class="sub">Clientes distintos con algún pago registrado en el mes (subdiario de cobranza).</p>
-        <div class="chart" id="chPag"></div>
-      </div>
+    <h2>Clientes que pagaron por mes</h2>
+    <div class="panel">
+      <p class="sub" style="margin-top:0">Clientes distintos con algún pago registrado en el mes (subdiario de cobranza).</p>
+      <div class="chart" id="chPag" style="min-height:300px"></div>
     </div>
   </section>
 
   <section>
-    <h2>Efectividad de las campañas <small id="efeSub"></small></h2>
-    <div class="panel scroll">
-      <table class="anual efe">
-        <thead><tr><th>Campaña</th><th>Contactados</th><th>Ya cerrados</th><th>Pagaron</th><th style="text-align:left">% que pagó</th></tr></thead>
-        <tbody id="tEfe"></tbody>
-      </table>
-      <p class="sub" style="margin:10px 0 0">«Ya cerrados»: contactos que ya cumplieron el plazo para medir si pagaron. Los recientes todavía no cuentan.</p>
+    <h2>¿Sirven las campañas? <small id="efeSub"></small></h2>
+    <div class="panel">
+      <div class="efkpis" id="efKpis"></div>
+      <div class="lift" id="efLift"></div>
+      <p class="sub" style="margin:14px 0 0" id="efNota"></p>
     </div>
-  </section>
-
-  <section>
-    <h2>Clientes sin contactar <small>días desde el último contacto, por estado</small></h2>
-    <div class="panel scroll"><table class="heat" id="tSin" style="min-width:560px"></table></div>
   </section>
 
   <section>
@@ -303,7 +306,7 @@ table.cam{ border-collapse:collapse; width:100%; font-size:.93rem; }
     <ul>
       <li>Los datos salen del <b>CRM de clientes</b> (Panel de Operaciones) y se pegan en la hoja CRM de REPORTE INTERACTIVO. Son totales: no incluyen datos personales.</li>
       <li><b>Estados</b>: Activo bueno (al día), Activo moroso, Activo convenio, Moroso +5 años e Inactivo, según el último reporte de LOAN.</li>
-      <li><b>Efectividad</b>: de los clientes contactados por cada campaña, cuántos registraron un pago en los días siguientes al contacto.</li>
+      <li><b>¿Sirven las campañas?</b>: se compara a los clientes que recibieron el mensaje con los de la misma campaña a los que no les llegó (fallidos: ningún teléfono funcionó). La diferencia en el % que pagó es el <b>efecto estimado</b> del mensaje. Es una estimación: los fallidos pueden tener datos de contacto viejos y pagar algo menos por eso. Solo cuentan campañas de cobranza o promoción (no «Nuevo Cliente» ni «Nos contactó») y contactos que ya cumplieron el plazo.</li>
     </ul>
   </details>
 
@@ -320,6 +323,15 @@ const MUTED = "#5E6B78", INK = "#0F1E2E", GRID = "#E8EDF3", AXIS = "#DCE3EB";
 const COL_EST = { "Activo Bueno": "#2E8B5E", "Activo Moroso": "#C07F14", "Activo Convenio": "#03589B", "Moroso +5 años": "#C0392B", "Inactivo": "#94A3B8" };
 const PALETA = ["#03589B", "#C07F14", "#2E8B5E", "#7453A8", "#C0392B", "#0E9AA7", "#D9659B", "#6B8E23"];
 const OTRAS = "#B8C2CC";
+// Colores de campaña por significado (iguales que en el Panel): rojo = error, naranja = alerta, verde = positivo…
+const COL_SEM = [
+  [/^otras$/, OTRAS], [/fall/, "#d83a3a"], [/proximo.*estudio|pre.?estudio/, "#ec8a2f"], [/estudio|juridic|legal/, "#5b3fa8"],
+  [/cuota vencida|vencid|mora/, "#e3a400"], [/veraz/, "#b0771c"], [/vencimiento/, "#2a66c9"], [/nuevo cliente|bienvenid/, "#7fb3ef"],
+  [/nos contact|entrante|llamo/, "#c2419b"], [/buen comienzo|buenos?\b|felicit/, "#137a42"], [/recuper/, "#17a2a2"],
+  [/promo|navidad|descuent|oferta|sorteo/, "#e86fa8"]];
+const COL_RESTO = ["#6d8c1f", "#4b7f9e", "#9c6b3a", "#7a7ad6", "#c46a4a", "#3f9a7a"];
+const sinAc = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+function colorCamp(nombre, k) { const n = sinAc(nombre); for (const [re, c] of COL_SEM) if (re.test(n)) return c; return COL_RESTO[k % COL_RESTO.length]; }
 
 const $ = (id) => document.getElementById(id);
 const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
@@ -446,7 +458,7 @@ function barras(el, meses, series, alto) {
   const W = Math.max(280, el.clientWidth), H = alto || 240, mr = 10;
   const svg = d3.select(el).append("svg").attr("width", W).attr("height", H).attr("role", "img");
   const tot = meses.map((m, i) => d3.sum(series, (s) => s.v[i] || 0));
-  const y = d3.scaleLinear().domain([0, d3.max(tot) || 1]).nice().range([H - 24, 10]);
+  const y = d3.scaleLinear().domain([0, (d3.max(tot) || 1) * 1.06]).nice().range([H - 24, 16]);
   const ml = ejeY(svg, y, W, mr, fi);
   const x = d3.scaleBand().domain(meses.map((d) => +d)).range([ml, W - mr]).paddingInner(0.22);
   const bw = x.bandwidth();
@@ -462,6 +474,9 @@ function barras(el, meses, series, alto) {
       svg.append("rect").attr("x", x(+m)).attr("y", y1).attr("width", bw).attr("height", Math.max(0, y0 - y1 - (series.length > 1 ? 1 : 0))).attr("fill", s.color).attr("rx", series.length > 1 ? 0 : 2);
     });
   });
+  if (bw >= 26) svg.append("g").selectAll("text").data(meses).join("text")
+    .attr("x", (d) => x(+d) + bw / 2).attr("y", (d, i) => y(tot[i]) - 5).attr("text-anchor", "middle")
+    .attr("fill", INK).style("font-size", "11px").style("font-weight", "600").text((d, i) => tot[i] ? fi(tot[i]) : "");
   const tip = tooltip(el);
   svg.append("g").selectAll("rect").data(meses).join("rect").attr("x", (d) => x(+d) - 2).attr("y", 0).attr("width", bw + 4).attr("height", H - 24).attr("fill", "transparent")
     .on("pointermove", (ev, d) => {
@@ -493,8 +508,6 @@ function render() {
   const nombres = Object.keys(COL_EST).filter((k) => D.evolucion.some((r) => r.estado === k));
   const idx = new Map(fechas.map((d, i) => [+d, i]));
   const sEst = nombres.map((k) => { const v = new Array(fechas.length).fill(null); D.evolucion.forEach((r) => { if (r.estado === k) v[idx.get(+r.d)] = r.n; }); return { nombre: k, color: COL_EST[k], v }; });
-  leyenda($("lgEst"), sEst.map((s) => [s.nombre, s.color]));
-  if (fechas.length > 1) lineas($("chEst"), fechas, sEst); else $("chEst").textContent = "Todavía no hay historia suficiente.";
 
   // lead
   const lead = $("lead"); lead.replaceChildren();
@@ -516,52 +529,62 @@ function render() {
   const porCamp = d3.rollup(D.contactos, (v) => d3.sum(v, (r) => r.n), (r) => r.camp);
   const top = [...porCamp].filter((x) => norm(x[0]) !== "otras").sort((a, b) => b[1] - a[1]).slice(0, PALETA.length).map((x) => x[0]);
   const im = new Map(meses.map((d, i) => [+d, i]));
-  const sCto = top.map((c, k) => ({ nombre: c, color: PALETA[k], v: new Array(meses.length).fill(0) }));
+  const sCto = top.map((c, k) => ({ nombre: c, color: colorCamp(c, k), v: new Array(meses.length).fill(0) }));
   const otras = { nombre: "Otras", color: OTRAS, v: new Array(meses.length).fill(0) };
   D.contactos.forEach((r) => { const s = sCto.find((x) => x.nombre === r.camp) || otras; s.v[im.get(+r.d)] += r.n; });
   if (otras.v.some((v) => v)) sCto.push(otras);
   leyenda($("lgCto"), sCto.map((s) => [s.nombre, s.color]));
-  if (meses.length) barras($("chCto"), meses, sCto); else $("chCto").textContent = "Sin contactos registrados.";
+  if (meses.length) barras($("chCto"), meses, sCto, 340); else $("chCto").textContent = "Sin contactos registrados.";
 
   // pagos
   const mp = D.pagos.sort((a, b) => a.d - b.d);
-  if (mp.length) barras($("chPag"), mp.map((r) => r.d), [{ nombre: "Clientes que pagaron", color: "#2E8B5E", v: mp.map((r) => r.n) }]);
+  if (mp.length) barras($("chPag"), mp.map((r) => r.d), [{ nombre: "Clientes que pagaron", color: "#2E8B5E", v: mp.map((r) => r.n) }], 300);
   else $("chPag").textContent = "Todavía no hay pagos registrados.";
 
-  // efectividad
-  $("efeSub").textContent = "pago dentro de los " + (D.info.ventana_dias || 15) + " días siguientes al contacto";
-  const efe = Object.entries(D.efectividad).map(([c, o]) => ({ c, tot: o.contactados || 0, cer: (o.contactados || 0) - (o.encurso || 0), pag: o.pagaron || 0 }))
-    .filter((r) => r.tot > 0).sort((a, b) => b.tot - a.tot);
-  const tb = $("tEfe"); tb.replaceChildren();
-  efe.forEach((r) => {
-    const tr = tb.insertRow(); const p = r.cer > 0 ? r.pag / r.cer * 100 : NaN;
-    [r.c, fi(r.tot), fi(r.cer), fi(r.pag)].forEach((v) => { tr.insertCell().textContent = v; });
-    const td = tr.insertCell(); td.className = "barra"; td.style.textAlign = "left";
-    const box = document.createElement("div"); box.className = "mini";
-    const val = document.createElement("span"); val.className = "v"; val.textContent = pct(p);
-    const bar = document.createElement("span"); bar.className = "b"; bar.style.width = (isFinite(p) ? Math.max(1, p) : 0) * 1.4 + "px";
-    box.append(val, bar); td.append(box);
+  // ¿sirven las campañas? efecto estimado = % que pagó (contactados) − % que pagó (fallidos), con plazo cumplido
+  const ven = D.info.ventana_dias || 15;
+  $("efeSub").textContent = "pago dentro de los " + ven + " días siguientes al mensaje";
+  const efe = Object.entries(D.efectividad).map(([c, o]) => {
+    const cer = (o.contactados || 0) - (o.encurso || 0), fcer = (o.fallidos || 0) - (o.fallidosencurso || 0);
+    const p = cer > 0 ? (o.pagaron || 0) / cer : NaN, fp = fcer > 0 ? (o.fallidospagaron || 0) / fcer : NaN;
+    return { c, cer, pag: o.pagaron || 0, fcer, p, fp, lift: isFinite(p) && isFinite(fp) ? p - fp : NaN };
+  }).filter((r) => r.cer > 0);
+  const conLift = efe.filter((r) => isFinite(r.lift));
+  const pesoT = d3.sum(conLift, (r) => r.cer);
+  const liftProm = pesoT ? d3.sum(conLift, (r) => r.lift * r.cer) / pesoT : NaN;   // promedio ponderado, campaña por campaña
+  const extra = d3.sum(conLift, (r) => Math.max(0, r.lift) * r.cer);
+  const totCer = d3.sum(efe, (r) => r.cer), totPag = d3.sum(efe, (r) => r.pag);
+  const K = $("efKpis"); K.replaceChildren();
+  const tile = (l, n, sub, tip) => {
+    const d = document.createElement("div"); d.className = "k"; if (tip) d.title = tip;
+    [["l", l], ["n", n], ["s", sub]].forEach(([c, t]) => { const e = document.createElement("div"); e.className = c; e.textContent = t; d.append(e); });
+    K.append(d);
+  };
+  tile("Clientes que pagaron gracias a las campañas", isFinite(liftProm) ? "≈ " + fi(Math.round(extra)) : "—",
+    isFinite(liftProm) ? "estimado, sobre " + fi(pesoT) + " clientes contactados" : "falta registrar envíos fallidos para comparar",
+    "Clientes que pagaron y que, según la comparación con los fallidos, no hubieran pagado sin el mensaje.");
+  tile("Efecto promedio del mensaje", isFinite(liftProm) ? (liftProm >= 0 ? "+" : "") + f1(liftProm * 100) + " pts" : "—",
+    "más clientes que pagan de cada 100 contactados", "Promedio de las campañas, ponderado por la cantidad de contactados de cada una.");
+  tile("Pagaron después del mensaje", totCer ? pct(totPag / totCer * 100) : "—", "de " + fi(totCer) + " contactados (todas las campañas)");
+  const L = $("efLift"); L.replaceChildren();
+  const mx = d3.max(conLift, (r) => Math.abs(r.lift)) || 0.01;
+  efe.sort((a, b) => (isFinite(b.lift) ? b.lift : -9) - (isFinite(a.lift) ? a.lift : -9)).forEach((r) => {
+    const c = document.createElement("div"); c.className = "c"; c.textContent = r.c;
+    const sm = document.createElement("small");
+    sm.textContent = fi(r.cer) + " contactados · pagó " + pct(r.p * 100) + (r.fcer ? " · sin mensaje: " + pct(r.fp * 100) : ""); c.append(sm);
+    const row = document.createElement("div"); row.className = "row";
+    if (isFinite(r.lift)) {
+      const b = document.createElement("span"); b.className = "bar" + (r.lift < 0 ? " neg" : ""); b.style.width = Math.max(2, Math.abs(r.lift) / mx * 260) + "px";
+      const v = document.createElement("span"); v.className = "v";
+      v.textContent = (r.lift >= 0 ? "+" : "") + f1(r.lift * 100) + " pts · ≈ " + fi(Math.round(Math.max(0, r.lift) * r.cer)) + " clientes";
+      row.append(b, v);
+      if (r.fcer < 100) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "pocos datos"; t.title = "Hay menos de 100 envíos fallidos para comparar: el número puede cambiar bastante."; row.append(t); }
+    } else { const v = document.createElement("span"); v.className = "sub"; v.style.margin = "0"; v.textContent = "sin envíos fallidos para comparar"; row.append(v); }
+    L.append(c, row);
   });
-
-  // sin contactar (mapa de calor)
-  const tramos = [...new Set(D.sin.map((r) => r.tramo))];
-  const ordenT = ["Nunca", "Hasta 30 días", "31 a 90", "91 a 180", "181 a 365", "Más de 1 año"];
-  tramos.sort((a, b) => (ordenT.indexOf(a) + 99 * (ordenT.indexOf(a) < 0)) - (ordenT.indexOf(b) + 99 * (ordenT.indexOf(b) < 0)));
-  const estS = Object.keys(COL_EST).filter((e) => D.sin.some((r) => r.estado === e)).concat([...new Set(D.sin.map((r) => r.estado))].filter((e) => !(e in COL_EST)));
-  const maxS = d3.max(D.sin, (r) => r.n) || 1;
-  const ts = $("tSin"); ts.replaceChildren();
-  const hr = ts.createTHead().insertRow(); hr.append(document.createElement("th"));
-  tramos.forEach((t) => { const th = document.createElement("th"); th.textContent = t; hr.append(th); });
-  const tbS = ts.createTBody();
-  estS.forEach((e) => {
-    const tr = tbS.insertRow(); const th = document.createElement("th"); th.className = "y"; th.style.fontSize = ".92rem";
-    const sp = document.createElement("span"); sp.className = "est"; sp.style.setProperty("--c", COL_EST[e] || "#94A3B8"); const ic = document.createElement("i"); sp.append(ic, document.createTextNode(e)); th.append(sp); tr.append(th);
-    tramos.forEach((t) => {
-      const v = (D.sin.find((r) => r.estado === e && r.tramo === t) || {}).n || 0; const td = tr.insertCell();
-      td.textContent = v ? fi(v) : ""; if (!v) td.className = "empty";
-      const a = v / maxS; td.style.background = v ? `rgba(3,88,155,${0.08 + a * 0.72})` : ""; td.style.color = a > 0.45 ? "#fff" : INK;
-    });
-  });
+  if (!efe.length) L.textContent = "Todavía no hay campañas con el plazo cumplido.";
+  $("efNota").textContent = "Efecto estimado: % que pagó entre los que recibieron el mensaje menos % que pagó entre los de la misma campaña a los que no les llegó. " +
+    "Cuenta solo contactos que ya cumplieron los " + ven + " días. Es una estimación: los fallidos pueden tener datos viejos y pagar algo menos por eso.";
 
   // cambios de estado
   $("camSub").textContent = "últimos " + (D.info.cambios_dias || 30) + " días";
