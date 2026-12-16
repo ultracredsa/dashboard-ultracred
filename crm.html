@@ -281,6 +281,7 @@ table.cam{ border-collapse:collapse; width:100%; font-size:.93rem; }
     <div class="panel">
       <p class="sub" style="margin-top:0">Clientes distintos con algún pago registrado en el mes (subdiario de cobranza).</p>
       <div class="chart" id="chPag" style="min-height:300px"></div>
+      <p class="sub" id="pagNota" style="margin:10px 0 0" hidden><b style="color:#8A96A6">■ En gris:</b> meses sin el registro diario de pagos (empezó el <span id="pagDesde"></span>). De esos meses solo se conoce el último pago de cada cliente, así que el número real es mayor.</p>
     </div>
   </section>
 
@@ -306,7 +307,7 @@ table.cam{ border-collapse:collapse; width:100%; font-size:.93rem; }
     <ul>
       <li>Los datos salen del <b>CRM de clientes</b> (Panel de Operaciones) y se pegan en la hoja CRM de REPORTE INTERACTIVO. Son totales: no incluyen datos personales.</li>
       <li><b>Estados</b>: Activo bueno (al día), Activo moroso, Activo convenio, Moroso +5 años e Inactivo, según el último reporte de LOAN.</li>
-      <li><b>¿Sirven las campañas?</b>: se compara a los clientes que recibieron el mensaje con los de la misma campaña a los que no les llegó (fallidos: ningún teléfono funcionó). La diferencia en el % que pagó es el <b>efecto estimado</b> del mensaje. Es una estimación: los fallidos pueden tener datos de contacto viejos y pagar algo menos por eso. Solo cuentan campañas de cobranza o promoción (no «Nuevo Cliente» ni «Nos contactó») y contactos que ya cumplieron el plazo.</li>
+      <li><b>¿Sirven las campañas?</b>: se compara a los clientes que recibieron el mensaje con los de la misma campaña a los que no les llegó (fallidos: ningún teléfono funcionó). La diferencia en el % que pagó es el <b>efecto estimado</b> del mensaje. Es una estimación: los fallidos pueden tener datos de contacto viejos y pagar algo menos por eso. Solo cuentan campañas de cobranza o promoción (no «Nuevo Cliente», «Nos contactó» ni «Falló»). Las campañas recientes cuentan con lo pagado hasta hoy.</li>
     </ul>
   </details>
 
@@ -383,7 +384,12 @@ function leer(text) {
     else if (s === "estado") D.estado.push({ estado: c, n: v || 0 });
     else if (s === "evolucion") { const d = dia(c); if (d) D.evolucion.push({ d, estado: e, n: v || 0 }); }
     else if (s === "contactos") { const d = dia(c); if (d) D.contactos.push({ d: new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)), camp: e, n: v || 0 }); }
-    else if (s === "pagos") { const d = dia(c); if (d) D.pagos.push({ d: new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)), n: v || 0 }); }
+    else if (s === "pagos") {
+      const d = dia(c); if (!d) continue;
+      const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
+      let o = D.pagos.find((x) => +x.d === +m); if (!o) { o = { d: m, n: 0, inc: false }; D.pagos.push(o); }
+      if (norm(e) === "incompleto") o.inc = v === 1; else o.n = v || 0;
+    }
     else if (s === "efectividad") { (D.efectividad[c] ||= {})[norm(e)] = v || 0; }
     else if (s === "sincontacto") D.sin.push({ estado: c, tramo: e, n: v || 0 });
     else if (s === "cambios") D.cambios.push({ de: c, a: e, n: v || 0 });
@@ -538,16 +544,23 @@ function render() {
 
   // pagos
   const mp = D.pagos.sort((a, b) => a.d - b.d);
-  if (mp.length) barras($("chPag"), mp.map((r) => r.d), [{ nombre: "Clientes que pagaron", color: "#2E8B5E", v: mp.map((r) => r.n) }], 300);
+  if (mp.length) barras($("chPag"), mp.map((r) => r.d), [
+    { nombre: "Clientes que pagaron", color: "#2E8B5E", v: mp.map((r) => r.inc ? 0 : r.n) },
+    { nombre: "Dato incompleto (solo el último pago de cada cliente)", color: "#C9D2DB", v: mp.map((r) => r.inc ? r.n : 0) }], 300);
+  $("pagNota").hidden = !mp.some((r) => r.inc);
+  if (D.info.pagos_desde) $("pagDesde").textContent = D.info.pagos_desde;
   else $("chPag").textContent = "Todavía no hay pagos registrados.";
 
   // ¿sirven las campañas? efecto estimado = % que pagó (contactados) − % que pagó (fallidos), con plazo cumplido
   const ven = D.info.ventana_dias || 15;
   $("efeSub").textContent = "pago dentro de los " + ven + " días siguientes al mensaje";
   const efe = Object.entries(D.efectividad).map(([c, o]) => {
-    const cer = (o.contactados || 0) - (o.encurso || 0), fcer = (o.fallidos || 0) - (o.fallidosencurso || 0);
-    const p = cer > 0 ? (o.pagaron || 0) / cer : NaN, fp = fcer > 0 ? (o.fallidospagaron || 0) / fcer : NaN;
-    return { c, cer, pag: o.pagaron || 0, fcer, p, fp, lift: isFinite(p) && isFinite(fp) ? p - fp : NaN };
+    const hoy = "pagaronhastahoy" in o;   // datos nuevos: todos los contactados, con lo pagado hasta hoy
+    const cer = hoy ? (o.contactados || 0) : (o.contactados || 0) - (o.encurso || 0);
+    const fcer = hoy ? (o.fallidos || 0) : (o.fallidos || 0) - (o.fallidosencurso || 0);
+    const pag = hoy ? o.pagaronhastahoy || 0 : o.pagaron || 0, fpag = hoy ? o.fallidospagaronhastahoy || 0 : o.fallidospagaron || 0;
+    const p = cer > 0 ? pag / cer : NaN, fp = fcer > 0 ? fpag / fcer : NaN;
+    return { c, cer, pag, fcer, p, fp, lift: isFinite(p) && isFinite(fp) ? p - fp : NaN, curso: (o.encurso || 0) + (o.fallidosencurso || 0) };
   }).filter((r) => r.cer > 0);
   const conLift = efe.filter((r) => isFinite(r.lift));
   const pesoT = d3.sum(conLift, (r) => r.cer);
@@ -584,7 +597,8 @@ function render() {
   });
   if (!efe.length) L.textContent = "Todavía no hay campañas con el plazo cumplido.";
   $("efNota").textContent = "Efecto estimado: % que pagó entre los que recibieron el mensaje menos % que pagó entre los de la misma campaña a los que no les llegó. " +
-    "Cuenta solo contactos que ya cumplieron los " + ven + " días. Es una estimación: los fallidos pueden tener datos viejos y pagar algo menos por eso.";
+    (d3.sum(efe, (r) => r.curso) ? "Incluye campañas de los últimos " + ven + " días (" + fi(d3.sum(efe, (r) => r.curso)) + " mensajes): cuentan con lo pagado hasta hoy y el % puede subir. " : "") +
+    "Es una estimación: los fallidos pueden tener datos viejos y pagar algo menos por eso.";
 
   // cambios de estado
   $("camSub").textContent = "últimos " + (D.info.cambios_dias || 30) + " días";
