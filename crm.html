@@ -277,9 +277,9 @@ table.cam{ border-collapse:collapse; width:100%; font-size:.93rem; }
   </section>
 
   <section id="secPag" hidden>
-    <h2>Clientes que pagaron por mes <small id="pagAnio"></small></h2>
+    <h2><span id="pagTit">Clientes que pagaron por mes</span> <small id="pagAnio"></small></h2>
     <div class="panel">
-      <p class="sub" style="margin-top:0">Clientes distintos con algún pago registrado en el mes (subdiario de cobranza).</p>
+      <p class="sub" style="margin-top:0">Clientes distintos con algún pago registrado en el período (subdiario de cobranza).</p>
       <div class="chart" id="chPag" style="min-height:300px"></div>
       <p class="sub" id="pagNota" style="margin:10px 0 0" hidden></p>
     </div>
@@ -377,13 +377,18 @@ function leer(text) {
   const head = raw[0].map(norm);
   const ix = (n, def) => { const i = head.indexOf(n); return i >= 0 ? i : def; };
   const iS = ix("seccion", 0), iC = ix("clave", 1), iE = ix("serie", 2), iV = ix("valor", 3);
-  const D = { info: {}, estado: [], evolucion: [], contactos: [], pagos: [], efectividad: {}, sin: [], cambios: [] };
+  const D = { info: {}, estado: [], evolucion: [], contactos: [], pagos: [], semanas: [], efectividad: {}, sin: [], cambios: [] };
   for (const r of raw.slice(1)) {
     const s = norm(r[iS] || ""), c = String(r[iC] ?? "").trim(), e = String(r[iE] ?? "").trim(), vRaw = String(r[iV] ?? "").trim(), v = num(vRaw);
     if (s === "info") D.info[c] = isNaN(v) || /\//.test(vRaw) ? vRaw : v;
     else if (s === "estado") D.estado.push({ estado: c, n: v || 0 });
     else if (s === "evolucion") { const d = dia(c); if (d) D.evolucion.push({ d, estado: e, n: v || 0 }); }
     else if (s === "contactos") { const d = dia(c); if (d) D.contactos.push({ d: new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)), camp: e, n: v || 0 }); }
+    else if (s === "pagossemana") {
+      const d = dia(c); if (!d) continue;
+      let o = D.semanas.find((x) => +x.d === +d); if (!o) { o = { d, n: 0, curso: false }; D.semanas.push(o); }
+      if (norm(e) === "encurso") o.curso = v === 1; else o.n = v || 0;
+    }
     else if (s === "pagos") {
       const d = dia(c); if (!d) continue;
       const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
@@ -459,7 +464,7 @@ function lineas(el, fechas, series) {
 }
 
 /* ====== Barras por mes (apiladas si hay varias series) ====== */
-function barras(el, meses, series, alto) {
+function barras(el, meses, series, alto, etq, etqLarga) {
   el.replaceChildren();
   const W = Math.max(280, el.clientWidth), H = alto || 240, mr = 10;
   const svg = d3.select(el).append("svg").attr("width", W).attr("height", H).attr("role", "img");
@@ -471,7 +476,7 @@ function barras(el, meses, series, alto) {
   const gx = svg.append("g").attr("transform", `translate(0,${H - 24})`);
   gx.append("line").attr("x1", ml).attr("x2", W - mr).attr("stroke", AXIS);
   const paso = Math.max(1, Math.ceil(meses.length / Math.max(2, Math.floor(W / 70))));
-  gx.selectAll("text").data(meses.filter((d, i) => i % paso === 0)).join("text").attr("x", (d) => x(+d) + bw / 2).attr("y", 17).attr("text-anchor", "middle").attr("fill", MUTED).style("font-size", "11.5px").text((d) => MESES[d.getUTCMonth()] + (d.getUTCMonth() === 0 || meses.length <= 13 ? " " + String(d.getUTCFullYear()).slice(2) : ""));
+  gx.selectAll("text").data(meses.filter((d, i) => i % paso === 0)).join("text").attr("x", (d) => x(+d) + bw / 2).attr("y", 17).attr("text-anchor", "middle").attr("fill", MUTED).style("font-size", "11.5px").text((d) => etq ? etq(d) : MESES[d.getUTCMonth()] + (d.getUTCMonth() === 0 || meses.length <= 13 ? " " + String(d.getUTCFullYear()).slice(2) : ""));
   meses.forEach((m, i) => {
     let acc = 0;
     series.forEach((s) => {
@@ -489,7 +494,7 @@ function barras(el, meses, series, alto) {
       const i = meses.indexOf(d), [mx] = d3.pointer(ev, el);
       const pares = series.filter((s) => s.v[i]).map((s) => [s.nombre, fi(s.v[i])]);
       if (series.length > 1) pares.push(["Total", fi(tot[i])]);
-      tip.show(mesTxt(d), pares, mx, 6, W);
+      tip.show(etqLarga ? etqLarga(d) : mesTxt(d), pares, mx, 6, W);
     })
     .on("pointerleave", () => tip.hide());
 }
@@ -543,18 +548,35 @@ function render() {
   if (meses.length) barras($("chCto"), meses, sCto, 340); else $("chCto").textContent = "Sin contactos registrados.";
 
   // pagos
-  // del año en curso, solo los meses con todos los pagos registrados (el mes actual, «en curso»)
+  // Con 3 meses completos o más: por mes del año en curso. Mientras tanto: por semana (se puede comparar).
   const anio = new Date().getFullYear();
+  const hoyM = new Date(Date.UTC(anio, new Date().getMonth(), 1));
   const mp = D.pagos.filter((r) => r.d.getUTCFullYear() === anio && !r.inc).sort((a, b) => a.d - b.d);
-  $("secPag").hidden = !mp.length;
-  $("pagAnio").textContent = String(anio);
-  if (mp.length) barras($("chPag"), mp.map((r) => r.d), [
-    { nombre: "Clientes que pagaron", color: "#2E8B5E", v: mp.map((r) => r.curso ? 0 : r.n) },
-    { nombre: "Clientes que pagaron (mes en curso)", color: "#8CC5A6", v: mp.map((r) => r.curso ? r.n : 0) }], 300);
-  const faltan = D.pagos.filter((r) => r.d.getUTCFullYear() === anio && r.inc).map((r) => MESES[r.d.getUTCMonth()]);
+  const mesesCompletos = mp.filter((r) => +r.d < +hoyM).length;
+  const sem = D.semanas.sort((a, b) => a.d - b.d);
+  const dm = (d) => String(d.getUTCDate()).padStart(2, "0") + "/" + String(d.getUTCMonth() + 1).padStart(2, "0");
+  const finSem = (d) => new Date(+d + 6 * 864e5);
   const notas = [];
-  if (mp.some((r) => r.curso)) notas.push("El mes en curso (verde claro) suma hasta ayer.");
-  if (faltan.length) notas.push("No se muestran " + faltan.join(", ") + ": de esos meses todavía no están todos los pagos en el CRM.");
+  $("secPag").hidden = !(mesesCompletos >= 3 || sem.length);   // visible antes de dibujar (si no, mide 0 de ancho)
+  if (mesesCompletos >= 3) {
+    $("pagTit").textContent = "Clientes que pagaron por mes"; $("pagAnio").textContent = String(anio);
+    barras($("chPag"), mp.map((r) => r.d), [
+      { nombre: "Clientes que pagaron", color: "#2E8B5E", v: mp.map((r) => r.curso ? 0 : r.n) },
+      { nombre: "Clientes que pagaron (mes en curso)", color: "#8CC5A6", v: mp.map((r) => r.curso ? r.n : 0) }], 300);
+    if (mp.some((r) => r.curso)) notas.push("El mes en curso (verde claro) suma hasta ayer.");
+    const faltan = D.pagos.filter((r) => r.d.getUTCFullYear() === anio && r.inc).map((r) => MESES[r.d.getUTCMonth()]);
+    if (faltan.length) notas.push("No se muestran " + faltan.join(", ") + ": de esos meses todavía no están todos los pagos en el CRM.");
+  } else if (sem.length) {
+    $("pagTit").textContent = "Clientes que pagaron por semana"; $("pagAnio").textContent = "lunes a domingo";
+    barras($("chPag"), sem.map((r) => r.d), [
+      { nombre: "Clientes que pagaron", color: "#2E8B5E", v: sem.map((r) => r.curso ? 0 : r.n) },
+      { nombre: "Clientes que pagaron (semana en curso)", color: "#8CC5A6", v: sem.map((r) => r.curso ? r.n : 0) }], 300,
+      (d) => dm(d), (d) => "Semana del " + dm(d) + " al " + dm(finSem(d)));
+    if (sem.some((r) => r.curso)) notas.push("La semana en curso (verde claro) suma hasta ayer.");
+    const mesAct = mp.find((r) => +r.d === +hoyM);
+    if (mesAct) notas.push("En " + MESES[hoyM.getUTCMonth()] + " pagaron " + fi(mesAct.n) + " clientes hasta ayer.");
+    notas.push("Cuando haya 3 meses completos se muestra por mes.");
+  }
   $("pagNota").textContent = notas.join(" "); $("pagNota").hidden = !notas.length;
 
   // ¿sirven las campañas? efecto estimado = % que pagó (contactados) − % que pagó (fallidos), con plazo cumplido
