@@ -619,7 +619,6 @@ function render() {
       const v = document.createElement("span"); v.className = "v";
       v.textContent = (r.lift >= 0 ? "+" : "") + f1(r.lift * 100) + " pts · ≈ " + fi(Math.round(Math.max(0, r.lift) * r.cer)) + " clientes";
       row.append(b, v);
-      if (r.fcer < 100) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "pocos datos"; t.title = "Hay menos de 100 envíos fallidos para comparar: el número puede cambiar bastante."; row.append(t); }
     } else { const v = document.createElement("span"); v.className = "sub"; v.style.margin = "0"; v.textContent = "sin envíos fallidos para comparar"; row.append(v); }
     L.append(c, row);
   });
